@@ -9,8 +9,9 @@ for cmd in npm go; do
     fi
 done
 
+npm run build:sipyco
 npm install
-npm run build
+npm run build:web
 
 # whitelist standard sipyco ports for broadcast, sync_struct and pc_rpc
 # see: https://git.m-labs.hk/M-Labs/artiq/src/branch/master/doc/manual/default_network_ports.rst
