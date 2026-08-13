@@ -1,5 +1,7 @@
 import * as sync_struct from "sipyco/sync_struct";
-import { Keypath, Dataset, Metadata, Datasets, Store } from "./datasets/types";
+
+import * as store from "./datasets/store";
+import { Keypath, Dataset, Metadata, Datasets } from "./datasets/types";
 
 type Segment = string;
 
@@ -20,13 +22,7 @@ type Node = Branch & {
 
 let isNode = (branch: Branch): branch is Node => "parent" in branch;
 
-let setup = (): Branch => {
-    let tree = document.createElement("div");
-    tree.classList.add("tree");
-    document.body.append(tree);
-
-    return { children: new Map(), list: tree };
-};
+let root: Branch;
 
 // TODO: apply metadata and pyon's toHuman()
 let toHuman = (dataset: Dataset): string => dataset[1];
@@ -179,18 +175,17 @@ let render = (sets: Datasets, keypath: Keypath) => {
 // see: applets/schedule.ts; a mod's leading path element is the dataset it belongs to
 let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod): Keypath => mod.path[0] ?? mod.key;
 
-let root = setup();
+export let setup = (el: HTMLElement) => {
+    let tree = document.createElement("div");
+    tree.classList.add("tree");
+    el.append(tree);
 
-sync_struct.from<Datasets>({
-    masterHostname: location.hostname,
-    notifierName: "datasets",
-    // the store is authoritative and already holds the mod's effect, but it is only
-    // returned after init, so operate on onReceive's reference instead
-    onReceive: (store, mod: sync_struct.Mod) => {
-        let sets = (store as Store).struct;
+    root = { children: new Map(), list: tree };
 
+    // a connection that was lost and opened again starts over with an init mod,
+    // so the tree is grown from whatever the master holds by then
+    store.onUpdate((sets, mod) => {
         if (mod.action === "init") return init(sets);
         render(sets, keypath(mod));
-    },
-    onError: err => console.error("Connection error. Is ARTIQ server running?", err),
-});
+    });
+};

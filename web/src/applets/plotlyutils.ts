@@ -29,6 +29,12 @@ let displayed = (el: HTMLElement) =>
     el.clientWidth > 0 &&
     el.clientHeight > 0;
 
+// a plot that was drawn while its pane was hidden has no size worth keeping, and
+// the observer below stays quiet for it, so the pane resizes its plots itself
+export let resizeAll = (root: HTMLElement) => root
+    .querySelectorAll<HTMLElement>(".js-plotly-plot")
+    .forEach(plot => displayed(plot) && Plotly.Plots.resize(plot));
+
 export let resize = (plot: HTMLElement, observed: HTMLElement) => {
     let queued = false;
     let observer = new window.ResizeObserver(() => {

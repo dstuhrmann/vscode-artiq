@@ -11,11 +11,11 @@
     "sipyco": "file:../sipyco"
   },
   "scripts": {
-    "build:sipyco": "npm --prefix ../sipyco install && npm --prefix ../sipyco audit fix && npm --prefix ../sipyco run build",
-    "build:web": "esbuild ./src/*.ts ./src/*.css ./src/*.html --bundle --outdir=static --format=esm --loader:.html=copy",
+    "build:sipyco": "npm --prefix ../sipyco install && npm --prefix ../sipyco audit fix && npm --prefix ../sipyco run build && rm -rf node_modules/sipyco && npm install",
+    "build:web": "esbuild ./src/index.ts ./src/index.html ./src/*.json --bundle --outdir=static --format=esm --loader:.html=copy --loader:.json=copy",
     "build": "npm run build:sipyco && npm run build:web",
     "watch:sipyco": "npm --prefix ../sipyco run watch",
-    "watch:web": "esbuild ./src/*.ts ./src/*.css ./src/*.html --bundle --outdir=static --format=esm --loader:.html=copy --watch",
+    "watch:web": "esbuild ./src/index.ts ./src/index.html ./src/*.json --bundle --outdir=static --format=esm --loader:.html=copy --loader:.json=copy --watch",
     "watch": "npm-run-all -p watch:sipyco watch:web"
   },
   "devDependencies": {

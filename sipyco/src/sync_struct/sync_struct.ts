@@ -62,6 +62,9 @@ export let from = async <T extends Struct = Struct>(params: {
     notifierName: string,
     onReceive: UpdateHandler,
     onError?: (err: string) => void,
+    // nothing here reconnects, so a caller that wants to has to hear about every
+    // close, not just the internal error onError is limited to
+    onClose?: (ev: CloseEvent) => void,
 
 }): Promise<Store & { struct: T }> => {
     let store: Store = { struct: undefined };
@@ -70,6 +73,8 @@ export let from = async <T extends Struct = Struct>(params: {
     let chan = proxy.chan(params.masterHostname, port, "sync_struct", params.notifierName);
 
     chan.addEventListener("close", ev => {
+        params.onClose?.(ev);
+
         // see: https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4.1
         let statusInternalError = 1011;
         if (ev.code !== statusInternalError) return;

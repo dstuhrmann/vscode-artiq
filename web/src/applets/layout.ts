@@ -4,7 +4,46 @@ import { KeyString, keystr } from "./types";
 import { Group, Name } from "./ccb";
 
 let grid: GridStack;
-export let init = () => grid = GridStack.init({ handle: ".widget-header" });
+
+/*
+ * Where an applet sits is the arrangement of whoever dragged it there, so it
+ * stays in this browser: kept on the master it would follow everyone around.
+ */
+type Geometry = Pick<GridStackWidget, "x" | "y" | "w" | "h">;
+let storageKey = "artiq.applets.layout";
+let placed: Record<string, Geometry> = {};
+
+let recall = () => {
+    try {
+        placed = JSON.parse(window.localStorage.getItem(storageKey) ?? "{}");
+    } catch (err) {
+        console.error("applets: forgetting an unreadable layout", err);
+        placed = {};
+    }
+};
+
+// a hidden widget is no part of the grid, so what it is remembered at is kept
+// rather than dropped from the store
+let remember = () => {
+    (grid.save(false) as GridStackWidget[])
+        .filter(w => w.id !== undefined)
+        .forEach(w => placed[w.id!] = { x: w.x, y: w.y, w: w.w, h: w.h });
+
+    window.localStorage.setItem(storageKey, JSON.stringify(placed));
+};
+
+export let init = (el: HTMLElement) => {
+    recall();
+
+    // no columnOpts, so the grid keeps its twelve columns instead of collapsing
+    // into one while the pane it lives in is hidden and therefore of zero width
+    grid = GridStack.init({ handle: ".widget-header" }, el);
+    grid.on("change added removed", remember);
+};
+
+// gridstack measures the container it sits in, which is zero sized as long as
+// the applet pane is hidden, so it is told once the pane is on screen again
+export let relayout = () => grid.onResize();
 
 let newItem = (title: string, className?: string): GridItemHTMLElement => {
     let item = document.createElement("div");
@@ -31,7 +70,8 @@ let activateItem = (id: string, item: GridItemHTMLElement, grid: GridStack, defa
 
     // need to do it this way opposed to .addWidget()
     // to register drag area via "handle" option during init, further down
-    grid.makeWidget(item, { id, ...defaults });
+    // an applet the user has arranged before returns to where it was left
+    grid.makeWidget(item, { id, ...defaults, ...placed[id] });
 };
 
 let findItem = (keystring: KeyString, grid: GridStack): GridItemHTMLElement | undefined => {

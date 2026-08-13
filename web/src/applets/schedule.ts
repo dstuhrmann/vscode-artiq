@@ -1,5 +1,6 @@
 import * as sync_struct from "sipyco/sync_struct";
 
+import * as store from "../datasets/store";
 import { Datasets, Keypath } from "../datasets/types";
 import { KeyString, keystr } from "./types";
 import { Group, Name } from "./ccb";
@@ -26,7 +27,7 @@ let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod) => {
 let deriveArgs = (argsMap: SubArgs, sets: Datasets) => Object.fromEntries(Object.entries(argsMap)
     .map(([ argName, keypath ]) => [ argName, sets.get(keypath)?.[1] ]));
 
-let scheduleUpdate = (key: KeyString, datasets: Datasets) => {
+let scheduleUpdate = (key: KeyString) => {
     // TODO test this, review this
     dirtyApplets.add(key);
     if (flushScheduled) return;
@@ -41,7 +42,7 @@ let scheduleUpdate = (key: KeyString, datasets: Datasets) => {
         pending.forEach(k => {
             let applet = applets[k];
             try {
-                applet.update(deriveArgs(applet.subs, datasets));
+                applet.update(deriveArgs(applet.subs, store.datasets()));
             } catch (err) {
                 console.error(`applets: failed to update "${k}"`, err);
             }
@@ -49,20 +50,18 @@ let scheduleUpdate = (key: KeyString, datasets: Datasets) => {
     });
 };
 
-let store = await sync_struct.from({
-    masterHostname: location.hostname,
-    notifierName: "datasets",
-    onReceive: (_, mod: sync_struct.Mod) => {
-        if (mod.action === "init") return;
+store.onUpdate((_, mod: sync_struct.Mod) => {
+    // an init carries a whole database the applets have never seen, which is
+    // what a connection opened again begins with, so all of them are stale
+    if (mod.action === "init") return Object.keys(applets).forEach(scheduleUpdate);
 
-        Object.entries(applets)
-            .filter(([ _, applet ]) => Object.values(applet.subs).includes(keypath(mod)))
-            .forEach(([ k ]) => scheduleUpdate(k, store.struct));
-    },
+    Object.entries(applets)
+        .filter(([ _, applet ]) => Object.values(applet.subs).includes(keypath(mod)))
+        .forEach(([ k ]) => scheduleUpdate(k));
 });
 
 export let setup = (group: Group, name: Name, applet: Applet, host: HTMLElement) => {
-    applet.setup(host, deriveArgs(applet.subs, store.struct));
+    applet.setup(host, deriveArgs(applet.subs, store.datasets()));
     let k = keystr([ group, name ]);
     applets[k] = applet; // after applet.setup() to omit race with applet.update()
 };
