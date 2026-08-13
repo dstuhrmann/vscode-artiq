@@ -1,16 +1,20 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>ARTIQ</title>
-        <link href="/static/common.css" rel="stylesheet">
+        <!-- esbuild copies this file as it is, so it names what the bundle emits -->
+        <link href="/static/index.css" rel="stylesheet">
     </head>
     <body>
-        <h1>ARTIQ</h1>
-        <ul>
-            <li><a href="/datasets">Datasets</a></li>
-            <li><a href="/schedule">Schedule</a></li>
-            <li><a href="/log">Log</a></li>
-            <li><a href="/applets">Applets</a></li>
-        </ul>
+        <header class="topbar">
+            <!-- the tabs and the panes are built from the view list in index.ts,
+                 which keeps the two from drifting apart -->
+            <nav class="tabs" id="tabs" role="tablist"></nav>
+            <div id="connection"></div>
+        </header>
+        <main class="panes" id="panes"></main>
+        <script type="module" src="/static/index.js"></script>
     </body>
 </html>

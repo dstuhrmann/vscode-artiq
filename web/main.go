@@ -8,55 +8,20 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"regexp"
 	"slices"
 
 	"web-artiq/proxy"
 )
 
-var viewName = regexp.MustCompile(`^[a-z0-9_-]+$`)
-
-func stylesheet(href string) string {
-	return fmt.Sprintf(`<link href="%s" rel="stylesheet">`, href)
-}
-
-func viewHandler(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/" {
-		http.ServeFile(w, r, "static/index.html")
-		return
-	}
-
-	view := r.URL.Path[1:]
-
-	// A view exists only if esbuild emitted a bundle for it. Checking the name
-	// first keeps the path out of os.Stat and out of the response below.
-	if !viewName.MatchString(view) {
-		http.NotFound(w, r)
-		return
-	}
-	if _, err := os.Stat(fmt.Sprintf("static/%s.js", view)); err != nil {
+// The dashboard shows every view as a pane of one page, so this is the only page
+// there is. It names the assets esbuild emits itself, nothing is generated here.
+func indexHandler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
 		http.NotFound(w, r)
 		return
 	}
 
-	// common.css comes first so the per view stylesheet can override it. Views
-	// without one (log, schedule) just get the shared base styles.
-	styles := stylesheet("/static/common.css")
-	if _, err := os.Stat(fmt.Sprintf("static/%s.css", view)); err == nil {
-		styles += stylesheet(fmt.Sprintf("/static/%s.css", view))
-	}
-
-	fmt.Fprintf(w, `
-		<!DOCTYPE html>
-		<html>
-			<head>
-				%s
-			</head>
-			<body>
-				<script type="module" src="/static/%s.js"></script>
-			</body>
-		</html>
-	`, styles, view)
+	http.ServeFile(w, r, "static/index.html")
 }
 
 func fileHandler(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +68,7 @@ func main() {
 	wl := whitelist()
 	args := flag.Args()
 
-	http.HandleFunc("/", viewHandler)
+	http.HandleFunc("/", indexHandler)
 	http.HandleFunc("/static/", fileHandler)
 	http.HandleFunc("/proxy/", func(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains(wl, proxy.Port(r)) {

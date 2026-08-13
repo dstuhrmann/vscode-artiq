@@ -1,8 +1,8 @@
 /*
- * Base styles shared by every view.
+ * Base styles of the dashboard.
  *
- * main.go links this on all pages before the page specific stylesheet, so
- * anything here can be overridden by datasets.css, applets.css, etc.
+ * index.ts bundles this before the pane stylesheets, so anything here can be
+ * overridden by datasets.css, applets.css, etc.
  */
 
 :root {
@@ -10,11 +10,12 @@
     --font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-family-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 
-    /* Width of the centered content column, in multiples of the font size. */
-    --content-width: 48rem;
     --content-padding: 0.5rem;
+    --line-color: gainsboro;
 
-    font-size: 24pt;
+    /* a page of text reads well in large type, a dashboard showing a schedule,
+       a log and a grid of applets at once does not */
+    font-size: 12pt;
     font-family: var(--font-family);
 }
 
@@ -24,8 +25,115 @@
     box-sizing: border-box;
 }
 
+/* the panes and the applet grid want the width of the window, and the height of
+   it as well, so that a pane scrolls on its own instead of the page */
+html,
 body {
-    max-width: var(--content-width);
-    margin-inline: auto;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.topbar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
     padding: var(--content-padding);
+    border-bottom: 1px solid var(--line-color);
+}
+
+.tabs {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.tab {
+    padding: 0.25em 1em;
+    border: 1px solid var(--line-color);
+    border-radius: 0.25em;
+    background-color: white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tab.selected {
+    border-color: black;
+    font-weight: bold;
+}
+
+/* the banner only has something to say once a connection is gone */
+.connection {
+    display: none;
+    margin-left: auto;
+    gap: 0.5rem;
+    align-items: center;
+    color: firebrick;
+}
+
+.connection.lost {
+    display: flex;
+}
+
+.connection > .names {
+    font-family: var(--font-family-mono);
+}
+
+.panes {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+}
+
+/* a hidden pane keeps running: it is never torn down, just taken off screen */
+.pane {
+    display: none;
+}
+
+.pane.selected {
+    flex: 1 1 auto;
+    display: block;
+    min-width: 0;
+    overflow: auto;
+    padding: var(--content-padding);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 0 0.5em;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+}
+
+/* the pane scrolls, so the headings stay put while its rows pass by */
+thead th {
+    position: sticky;
+    top: 0;
+    background-color: white;
+    border-bottom: 1px solid var(--line-color);
+}
+
+tbody tr:hover {
+    background-color: var(--line-color);
+}
+
+.log {
+    font-family: var(--font-family-mono);
+}
+
+/* the message is the one column worth wrapping, and it takes what is left */
+.log td:last-child {
+    width: 100%;
+    white-space: pre-wrap;
 }
