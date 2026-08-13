@@ -1,5 +1,5 @@
 import * as sync_struct from "sipyco/sync_struct";
-import { Keypath, Dataset, Datasets, Store } from "./datasets/types";
+import { Keypath, Dataset, Metadata, Datasets, Store } from "./datasets/types";
 
 type Segment = string;
 
@@ -13,6 +13,7 @@ type Node = Branch & {
     el: HTMLElement,
     entry: HTMLElement,
     value: HTMLElement,
+    metadata: HTMLElement,
     toggle: HTMLButtonElement,
     set?: Dataset,
 };
@@ -30,6 +31,17 @@ let setup = (): Branch => {
 // TODO: apply metadata and pyon's toHuman()
 let toHuman = (dataset: Dataset): string => dataset[1];
 // TODO: add fromHuman for pc_rpc update calls
+
+// sipyco encodes every dict as a PYON one, which decodes to a Map; only an
+// empty dict arrives as a plain object, see sync_struct's struct()
+let entries = (metadata: Metadata): [ string, any ][] =>
+    metadata instanceof Map ? [ ...metadata ] : Object.entries(metadata ?? {});
+
+// ARTIQ omits the metadata a dataset was set without, so list what is there
+let toHumanMeta = (dataset: Dataset): string => entries(dataset[2])
+    .filter(([ , value ]) => value !== null && value !== undefined)
+    .map(([ name, value ]) => `${name}: ${value}`)
+    .join(", ");
 
 let collapse = (node: Node, state: boolean) => {
     node.el.classList.toggle("collapsed", state);
@@ -75,11 +87,16 @@ let create = (parent: Branch, name: Segment, keypath: Keypath): Node => {
     value.classList.add("value");
     entry.append(value);
 
+    // wraps onto its own line below the value, see datasets.css
+    let metadata = document.createElement("span");
+    metadata.classList.add("metadata");
+    entry.append(metadata);
+
     let list = document.createElement("div");
     list.classList.add("list");
     el.append(list);
 
-    let node: Node = { name, keypath, parent, el, entry, value, toggle, list, children: new Map() };
+    let node: Node = { name, keypath, parent, el, entry, value, metadata, toggle, list, children: new Map() };
     toggle.addEventListener("click", () => collapse(node, !node.el.classList.contains("collapsed")));
     collapse(node, false);
 
@@ -112,6 +129,7 @@ let update = (node: Node, dataset: Dataset) => {
     node.entry.title = `${dataset[0] ? "Persists" : "Does not persist"} ARTIQ restart`;
 
     node.value.innerText = toHuman(dataset);
+    node.metadata.innerText = toHumanMeta(dataset);
 };
 
 let detach = (node: Node) => {
@@ -119,6 +137,7 @@ let detach = (node: Node) => {
     node.el.classList.remove("dataset", "persist");
     node.entry.removeAttribute("title");
     node.value.innerText = "";
+    node.metadata.innerText = "";
 };
 
 // a node outlives its dataset for as long as it still groups others

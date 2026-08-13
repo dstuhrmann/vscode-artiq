@@ -12,12 +12,29 @@
 
 .entry {
     display: flex;
-    gap: 0.5em;
+    flex-wrap: wrap;
+    gap: 0 0.5em;
     align-items: center;
 }
 
 .entry:hover {
     background-color: gainsboro;
+}
+
+/* keep the value clear of the key name */
+.entry > .name {
+    margin-right: 1em;
+}
+
+.metadata {
+    flex-basis: 100%; /* nothing fits beside it, so it wraps below the value */
+    padding-left: 2rem; /* toggle width plus gap; in rem to survive the smaller font */
+    font-size: 0.75em;
+    color: dimgray;
+}
+
+.metadata:empty {
+    display: none;
 }
 
 .toggle {
