@@ -1,0 +1,31 @@
+/*
+ * Base styles shared by every view.
+ *
+ * main.go links this on all pages before the page specific stylesheet, so
+ * anything here can be overridden by datasets.css, applets.css, etc.
+ */
+
+:root {
+    /* IBM Plex Sans is used when installed, otherwise the system sans-serif. */
+    --font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-family-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+    /* Width of the centered content column, in multiples of the font size. */
+    --content-width: 48rem;
+    --content-padding: 0.5rem;
+
+    font-size: 24pt;
+    font-family: var(--font-family);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    max-width: var(--content-width);
+    margin-inline: auto;
+    padding: var(--content-padding);
+}

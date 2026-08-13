@@ -6,11 +6,18 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"slices"
 	"os"
+	"regexp"
+	"slices"
 
 	"web-artiq/proxy"
 )
+
+var viewName = regexp.MustCompile(`^[a-z0-9_-]+$`)
+
+func stylesheet(href string) string {
+	return fmt.Sprintf(`<link href="%s" rel="stylesheet">`, href)
+}
 
 func viewHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/" {
@@ -18,17 +25,37 @@ func viewHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	view := r.URL.Path[1:]
+
+	// A view exists only if esbuild emitted a bundle for it. Checking the name
+	// first keeps the path out of os.Stat and out of the response below.
+	if !viewName.MatchString(view) {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := os.Stat(fmt.Sprintf("static/%s.js", view)); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	// common.css comes first so the per view stylesheet can override it. Views
+	// without one (log, schedule) just get the shared base styles.
+	styles := stylesheet("/static/common.css")
+	if _, err := os.Stat(fmt.Sprintf("static/%s.css", view)); err == nil {
+		styles += stylesheet(fmt.Sprintf("/static/%s.css", view))
+	}
+
 	fmt.Fprintf(w, `
 		<!DOCTYPE html>
 		<html>
 			<head>
-				<link href="/static/%s.css" rel="stylesheet">
+				%s
 			</head>
 			<body>
 				<script type="module" src="/static/%s.js"></script>
 			</body>
 		</html>
-	`, r.URL.Path[1:], r.URL.Path[1:])
+	`, styles, view)
 }
 
 func fileHandler(w http.ResponseWriter, r *http.Request) {

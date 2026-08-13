@@ -1,5 +1,5 @@
 .tree {
-    font-family: monospace;
+    font-family: var(--font-family-mono);
 }
 
 .list {
