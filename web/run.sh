@@ -13,7 +13,9 @@ npm run build:sipyco
 npm install
 npm run build:web
 
-# whitelist standard sipyco ports for broadcast, sync_struct and pc_rpc
+# whitelist the standard sipyco ports for broadcast and sync_struct; the master
+# control port (pc_rpc, 3251) stays out, since the dashboard only reads and
+# nobody along the way asks for credentials
 # see: https://git.m-labs.hk/M-Labs/artiq/src/branch/master/doc/manual/default_network_ports.rst
 
 # FIXME: standardize wsproxy port via ARTIQ repo
