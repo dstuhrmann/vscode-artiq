@@ -11,7 +11,8 @@ type Node = Branch & {
     keypath: Keypath,
     parent: Branch,
     el: HTMLElement,
-    fields: HTMLElement,
+    entry: HTMLElement,
+    value: HTMLElement,
     toggle: HTMLButtonElement,
     set?: Dataset,
 };
@@ -70,15 +71,15 @@ let create = (parent: Branch, name: Segment, keypath: Keypath): Node => {
     label.innerText = name;
     entry.append(label);
 
-    let fields = document.createElement("span");
-    fields.classList.add("fields");
-    entry.append(fields);
+    let value = document.createElement("span");
+    value.classList.add("value");
+    entry.append(value);
 
     let list = document.createElement("div");
     list.classList.add("list");
     el.append(list);
 
-    let node: Node = { name, keypath, parent, el, fields, toggle, list, children: new Map() };
+    let node: Node = { name, keypath, parent, el, entry, value, toggle, list, children: new Map() };
     toggle.addEventListener("click", () => collapse(node, !node.el.classList.contains("collapsed")));
     collapse(node, false);
 
@@ -101,35 +102,23 @@ let node = (keypath: Keypath): Node => {
 let find = (keypath: Keypath): Node | undefined => keypath.split(".")
     .reduce((parent: Branch | undefined, name) => parent?.children.get(name), root) as Node | undefined;
 
-// TODO: on user input invoke pc_rpc update calls
-let attach = (node: Node) => {
-    let inputPersist = document.createElement("input");
-    inputPersist.classList.add("persist");
-    inputPersist.setAttribute("type", "checkbox");
-    inputPersist.title = "Make dataset persist ARTIQ restart";
-
-    let inputValue = document.createElement("input");
-    inputValue.classList.add("value");
-
-    node.fields.append(inputPersist, inputValue);
-};
-
+// TODO: on user input invoke pc_rpc update calls; values are read-only for now
 let update = (node: Node, dataset: Dataset) => {
-    if (!node.set) attach(node);
     node.set = dataset;
     node.el.classList.add("dataset");
 
-    let inputPersist = node.fields.querySelector("input.persist");
-    (inputPersist as HTMLInputElement).checked = dataset[0];
+    // whether a dataset persists an ARTIQ restart shows as upright rather than italic
+    node.el.classList.toggle("persist", dataset[0]);
+    node.entry.title = `${dataset[0] ? "Persists" : "Does not persist"} ARTIQ restart`;
 
-    let inputValue = node.fields.querySelector("input.value");
-    (inputValue as HTMLInputElement).value = toHuman(dataset);
+    node.value.innerText = toHuman(dataset);
 };
 
 let detach = (node: Node) => {
     node.set = undefined;
-    node.el.classList.remove("dataset");
-    node.fields.replaceChildren();
+    node.el.classList.remove("dataset", "persist");
+    node.entry.removeAttribute("title");
+    node.value.innerText = "";
 };
 
 // a node outlives its dataset for as long as it still groups others

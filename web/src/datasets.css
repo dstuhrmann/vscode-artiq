@@ -26,6 +26,7 @@
     border: none;
     background-color: transparent;
     font: inherit;
+    font-style: normal;
     cursor: pointer;
 }
 
@@ -37,11 +38,11 @@
     font-weight: bold;
 }
 
-.fields {
-    display: flex;
-    gap: 0.5em;
+/* a dataset that does not persist an ARTIQ restart shows in italics */
+.node.dataset > .entry {
+    font-style: italic;
 }
 
-input {
-    background-color: transparent;
+.node.dataset.persist > .entry {
+    font-style: normal;
 }
