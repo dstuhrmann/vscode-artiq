@@ -11,7 +11,7 @@
     "sipyco": "file:../sipyco"
   },
   "scripts": {
-    "build:sipyco": "npm --prefix ../sipyco install && npm --prefix ../sipyco audit fix && npm --prefix ../sipyco run build",
+    "build:sipyco": "npm --prefix ../sipyco install && npm --prefix ../sipyco audit fix && npm --prefix ../sipyco run build && rm -rf node_modules/sipyco && npm install",
     "build:web": "esbuild ./src/index.ts ./src/index.html ./src/*.json --bundle --outdir=static --format=esm --loader:.html=copy --loader:.json=copy",
     "build": "npm run build:sipyco && npm run build:web",
     "watch:sipyco": "npm --prefix ../sipyco run watch",
