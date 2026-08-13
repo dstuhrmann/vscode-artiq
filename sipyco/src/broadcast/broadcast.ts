@@ -9,12 +9,17 @@ export let subscribe = (params: {
     targetName: string,
     onReceive: (msg: any) => void,
     onError?: (err: string) => void,
+    // nothing here reconnects, so a caller that wants to has to hear about every
+    // close, not just the internal error onError is limited to
+    onClose?: (ev: CloseEvent) => void,
 
 }) => {
     let chan = proxy.chan(params.masterHostname, port, "broadcast", params.targetName);
     chan.addEventListener("message", ev => params.onReceive(pyon.decode(ev.data)));
 
     chan.addEventListener("close", ev => {
+        params.onClose?.(ev);
+
         // see: https://www.rfc-editor.org/rfc/rfc6455.html#section-7.4.1
         let statusInternalError = 1011;
         if (ev.code !== statusInternalError) return;
