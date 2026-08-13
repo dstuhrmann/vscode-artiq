@@ -50,9 +50,10 @@ type HandleFuncs = {
 let handlers: HandleFuncs;
 export let handleFuncs = (funcs: HandleFuncs) => handlers = funcs;
 
-export let listen = () => broadcast.subscribe({
+export let listen = (onClose?: () => void) => broadcast.subscribe({
     masterHostname: location.hostname,
     targetName: "ccb",
+    onClose,
     onReceive: <S extends ServiceName>(msg: Message<S>) => {
         let handler = handlers[msg.service];
         if (!handler) {

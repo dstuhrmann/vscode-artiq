@@ -3,53 +3,68 @@ import * as ccb from "./applets/ccb";
 import * as layout from "./applets/layout";
 import * as manager from "./applets/manager";
 import * as template from "./applets/template";
+import * as plotlyutils from "./applets/plotlyutils";
+import * as connection from "./connection";
 
-let el = document.createElement("div");
-el.classList.add("grid-stack");
-document.body.append(el);
+let host: HTMLElement;
 
-layout.init();
+export let setup = (el: HTMLElement) => {
+    host = el;
 
-manager.handleFuncs({
+    let grid = document.createElement("div");
+    grid.classList.add("grid-stack");
+    host.append(grid);
 
-    updateVisibility: layout.updateVisibility,
+    layout.init(grid);
 
-    remove: leafs => leafs.forEach(l => {
-        layout.remove(l.group, l.name);
-        schedule.remove(l.group, l.name);
-    }),
-});
+    manager.handleFuncs({
 
-manager.setup(layout.newManagerItem());
+        updateVisibility: layout.updateVisibility,
 
-ccb.handleFuncs({
+        remove: leafs => leafs.forEach(l => {
+            layout.remove(l.group, l.name);
+            schedule.remove(l.group, l.name);
+        }),
+    });
 
-    create_applet: async args => {
-        let leaf = manager.create(args.group, args.name);
-        if (!leaf) return;
+    manager.setup(layout.newManagerItem());
 
-        let fetched = await template.fetch(args.command);
-        if (!fetched) return;
+    ccb.handleFuncs({
 
-        let [ applet, gridDefaults ] = fetched;
-        let host = await layout.newTemplateItem(leaf, gridDefaults);
-        if (!host) return;
+        create_applet: async args => {
+            let leaf = manager.create(args.group, args.name);
+            if (!leaf) return;
 
-        schedule.setup(args.group, args.name, applet, host);
-    },
+            let fetched = await template.fetch(args.command);
+            if (!fetched) return;
 
-    restart_applet: args => {
-        // TODO
-    },
+            let [ applet, gridDefaults ] = fetched;
+            let host = await layout.newTemplateItem(leaf, gridDefaults);
+            if (!host) return;
 
-    disable_applet: args => {
-        // TODO
-    },
+            schedule.setup(args.group, args.name, applet, host);
+        },
 
-    disable_applet_group: args => {
-        // legacy alias for calling disable_applet with "name" neglected
-        // TODO
-    },
-});
+        restart_applet: args => {
+            // TODO
+        },
 
-ccb.listen();
+        disable_applet: args => {
+            // TODO
+        },
+
+        disable_applet_group: args => {
+            // legacy alias for calling disable_applet with "name" neglected
+            // TODO
+        },
+    });
+
+    connection.keep("applets", onClose => ccb.listen(onClose));
+};
+
+// both the grid and the plots draw for the size of their container, which is
+// none at all while the pane is hidden, so they measure again once it is shown
+export let show = () => {
+    layout.relayout();
+    plotlyutils.resizeAll(host);
+};
