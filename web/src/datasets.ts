@@ -45,15 +45,26 @@ let round = (value: number, precision?: number): string => precision === undefin
     ? String(value)
     : trim(value.toFixed(Math.min(Math.max(precision, 0), 100)));
 
+// ARTIQ formats whatever numpy counts as a number, which reaches us as a plain
+// number, as a bigint from an int64 or, for a numpy scalar, as a typed array of
+// one element; an array of many keeps its __shape__ and is none of that
+let numeric = (value: any): number | undefined => {
+    if (typeof value === "number") return value;
+    if (typeof value === "bigint") return Number(value);
+    if (ArrayBuffer.isView(value) && !("__shape__" in value) && (value as any).length === 1)
+        return Number((value as any)[0]);
+    return undefined;
+};
+
 // ARTIQ divides a numeric value by its scale, which defaults to the factor its
 // units module ties to the symbol, and appends the unit itself; anything else
 // it leaves alone, see short_format() in m-labs/artiq/tools
-// TODO: apply pyon's toHuman() to values that are no plain numbers
+// TODO: apply pyon's toHuman() to values that are no numbers
 let toHuman = (dataset: Dataset): string => {
     let { unit = "", scale = units.scale(unit), precision } = meta(dataset);
-    let value = dataset[1];
+    let value = numeric(dataset[1]);
 
-    if (typeof value !== "number") return String(value ?? "");
+    if (value === undefined) return String(dataset[1] ?? "");
 
     return round(value / scale, precision) + (unit ? ` ${unit}` : "");
 };
