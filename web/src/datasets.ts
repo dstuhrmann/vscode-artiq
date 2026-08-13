@@ -1,5 +1,5 @@
 import * as sync_struct from "sipyco/sync_struct";
-import { Keypath, Dataset } from "./datasets/types";
+import { Keypath, Dataset, Datasets, Store } from "./datasets/types";
 
 let setup = (): HTMLElement => {
     let table = document.createElement("table");
@@ -31,6 +31,7 @@ let create = (keypath: Keypath, dataset: Dataset) => {
     let row = document.createElement("tr");
     row.dataset.keypath = keypath;
     body.append(row);
+    rows.set(keypath, row);
 
     let cellKeypath = document.createElement("th");
     cellKeypath.setAttribute("scope", "row");
@@ -49,7 +50,7 @@ let create = (keypath: Keypath, dataset: Dataset) => {
 
     let cellValue = document.createElement("td");
     let inputValue = document.createElement("input");
-    inputPersist.classList.add("value");
+    inputValue.classList.add("value");
     inputValue.value = toHuman(dataset);
     cellValue.append(inputValue);
     row.append(cellValue);
@@ -63,24 +64,44 @@ let update = (row: HTMLElement, dataset: Dataset) => {
     (inputValue as HTMLInputElement).value = toHuman(dataset);
 };
 
-let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod): Keypath => [ ...mod.path, mod.key ].join(".");
+let remove = (keypath: Keypath) => {
+    rows.get(keypath)?.remove();
+    rows.delete(keypath);
+};
+
+let init = (sets: Datasets) => {
+    body.replaceChildren();
+    rows.clear();
+    sets.forEach((dataset, keypath) => create(keypath, dataset));
+};
+
+// mods may mutate a dataset in place (path: [ keypath, ... ]) instead of replacing
+// the whole entry (path: []), so always re-render from the store's current state
+let render = (sets: Datasets, keypath: Keypath) => {
+    let dataset = sets.get(keypath);
+    if (!dataset) return remove(keypath);
+
+    let row = rows.get(keypath);
+    if (row) return update(row, dataset);
+    create(keypath, dataset);
+};
+
+// see: applets/schedule.ts; a mod's leading path element is the dataset it belongs to
+let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod): Keypath => mod.path[0] ?? mod.key;
 
 let body = setup();
+let rows = new Map<Keypath, HTMLElement>();
 
-sync_struct.from({
+sync_struct.from<Datasets>({
     masterHostname: "localhost",
     notifierName: "datasets",
-    onReceive: (_, mod: sync_struct.Mod) => {
-        if (mod.action === "init") Object.entries(mod.struct)
-            .forEach(([keypath, dataset]) => create(keypath, dataset));
+    // the store is authoritative and already holds the mod's effect, but it is only
+    // returned after init, so operate on onReceive's reference instead
+    onReceive: (store, mod: sync_struct.Mod) => {
+        let sets = (store as Store).struct;
 
-        if (mod.action === "setitem") {
-            let row = body.querySelector(`tr[data-keypath="${keypath(mod)}"]`);
-            if (row) return update((row as HTMLElement), mod.value);
-            create(keypath(mod), mod.value);
-        }
-
-        if (mod.action === "delitem") body.querySelector(`tr[data-keypath="${keypath(mod)}"]`)!.remove();
+        if (mod.action === "init") return init(sets);
+        render(sets, keypath(mod));
     },
     onError: err => console.error("Connection error. Is ARTIQ server running?", err),
 });
