@@ -3,6 +3,9 @@ import { Interface } from "../template";
 type Subs = { counter: number };
 type Locals = { min: number, max: number };
 
+// as in artiq/applets/progress_bar.py
+let fallbacks: Locals = { min: 0, max: 100 };
+
 let style = document.createElement("style");
 style.innerHTML = `
     .progress_bar .bar {
@@ -28,6 +31,8 @@ export let from: Interface["from"] = ([ subs, locals ]) => {
     let bar: HTMLElement;
     let label: HTMLElement;
 
+    let { min, max } = { ...fallbacks, ...locals as Partial<Locals> };
+
     let rel = (v: number, min: number, max: number): number => (v - min) / (max - min);
     let fmt = (v: number): string => `${ (v * 100).toFixed() }%`;
 
@@ -46,13 +51,13 @@ export let from: Interface["from"] = ([ subs, locals ]) => {
         container.append(label);
         el.append(container);
 
-        let v = rel((subs as Subs).counter, (locals as Locals).min, (locals as Locals).max);
+        let v = rel((subs as Subs).counter, min, max);
         bar.style.width = fmt(v);
         label.innerText = fmt(v);
     };
 
     let update = (subs: Record<string, any>) => {
-        let v = rel((subs as Subs).counter, (locals as Locals).min, (locals as Locals).max);
+        let v = rel((subs as Subs).counter, min, max);
         bar.style.width = fmt(v);
         label.innerText = fmt(v);
     };
