@@ -6,14 +6,14 @@ import * as template from "./applets/template";
 import * as plotlyutils from "./applets/plotlyutils";
 import * as connection from "./connection";
 
-let host: HTMLElement;
+let pane: HTMLElement;
 
 export let setup = (el: HTMLElement) => {
-    host = el;
+    pane = el;
 
     let grid = document.createElement("div");
     grid.classList.add("grid-stack");
-    host.append(grid);
+    pane.append(grid);
 
     layout.init(grid);
 
@@ -66,5 +66,5 @@ export let setup = (el: HTMLElement) => {
 // none at all while the pane is hidden, so they measure again once it is shown
 export let show = () => {
     layout.relayout();
-    plotlyutils.resizeAll(host);
+    plotlyutils.resizeAll(pane);
 };
