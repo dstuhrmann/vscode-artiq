@@ -78,7 +78,9 @@ export let from: Interface["from"] = ([ subs ]) => {
 
     let update = (args: Record<string, any>) => {
         cached = args as Args;
-        selected = clamp(selected, -1, args.histogram_counts.length - 1);
+        // rows hold the histograms, so clamp against __shape__[0]
+        // and not against the flat length of rows × bins
+        selected = clamp(selected, -1, (args.histogram_counts?.__shape__[0] ?? 0) - 1);
         if (Number.isNaN(selected)) selected = -1;
         plots.forEach(p => Plotly.react(p.el, p.trace(args as Args, selected), p.layout));
     };
