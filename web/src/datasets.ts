@@ -1,78 +1,162 @@
 import * as sync_struct from "sipyco/sync_struct";
 import { Keypath, Dataset, Datasets, Store } from "./datasets/types";
 
-let setup = (): HTMLElement => {
-    let table = document.createElement("table");
-    let head = document.createElement("thead");
-    let row = document.createElement("tr");
-    let body = document.createElement("tbody");
+type Segment = string;
 
-    table.append(head);
-    head.append(row);
-    table.append(body);
-    document.body.append(table);
+// every segment of a keypath becomes a node, so "foo.bar" nests "bar" below "foo";
+// a node may hold a dataset, group other nodes or, as in ARTIQ's database, do both
+type Branch = { children: Map<Segment, Node>, list: HTMLElement };
+type Node = Branch & {
+    name: Segment,
+    keypath: Keypath,
+    parent: Branch,
+    el: HTMLElement,
+    fields: HTMLElement,
+    toggle: HTMLButtonElement,
+    set?: Dataset,
+};
 
-    [ "Keypath", "Persist", "Value" ].forEach(name => {
-        let cell = document.createElement("th");
-        cell.setAttribute("scope", "col");
-        cell.innerText = name;
-        row.append(cell);
-    });
+let isNode = (branch: Branch): branch is Node => "parent" in branch;
 
-    return body;
+let setup = (): Branch => {
+    let tree = document.createElement("div");
+    tree.classList.add("tree");
+    document.body.append(tree);
+
+    return { children: new Map(), list: tree };
 };
 
 // TODO: apply metadata and pyon's toHuman()
 let toHuman = (dataset: Dataset): string => dataset[1];
 // TODO: add fromHuman for pc_rpc update calls
 
-let create = (keypath: Keypath, dataset: Dataset) => {
-    // TODO: on user input invoke pc_rpc update calls
-    let row = document.createElement("tr");
-    row.dataset.keypath = keypath;
-    body.append(row);
-    rows.set(keypath, row);
+let collapse = (node: Node, state: boolean) => {
+    node.el.classList.toggle("collapsed", state);
+    node.toggle.textContent = state ? "▸" : "▾";
+    node.toggle.setAttribute("aria-expanded", String(!state));
+    node.toggle.title = `${state ? "Expand" : "Collapse"} ${node.keypath}`;
+};
 
-    let cellKeypath = document.createElement("th");
-    cellKeypath.setAttribute("scope", "row");
-    let inputKeypath = document.createElement("input");
-    inputKeypath.value = keypath;
-    cellKeypath.append(inputKeypath);
-    row.append(cellKeypath);
+// only a branch offers the toggle; leaves keep it hidden to stay aligned
+let mark = (branch: Branch) => {
+    if (!isNode(branch)) return;
+    branch.el.classList.toggle("branch", branch.children.size > 0);
+};
 
-    let cellPersist = document.createElement("td");
+// keep siblings ordered by name, so late arrivals do not end up appended
+let insert = (parent: Branch, node: Node) => {
+    let siblings = [ ...parent.children.values() ].sort((a, b) => a.name.localeCompare(b.name));
+    let next = siblings[siblings.indexOf(node) + 1];
+    parent.list.insertBefore(node.el, next?.el ?? null);
+};
+
+let create = (parent: Branch, name: Segment, keypath: Keypath): Node => {
+    let el = document.createElement("div");
+    el.classList.add("node");
+    el.dataset.keypath = keypath;
+
+    let entry = document.createElement("div");
+    entry.classList.add("entry");
+    el.append(entry);
+
+    let toggle = document.createElement("button");
+    toggle.classList.add("toggle");
+    toggle.setAttribute("type", "button");
+    entry.append(toggle);
+
+    // TODO: on user input invoke pc_rpc delete and set calls to rename
+    let label = document.createElement("span");
+    label.classList.add("name");
+    label.innerText = name;
+    entry.append(label);
+
+    let fields = document.createElement("span");
+    fields.classList.add("fields");
+    entry.append(fields);
+
+    let list = document.createElement("div");
+    list.classList.add("list");
+    el.append(list);
+
+    let node: Node = { name, keypath, parent, el, fields, toggle, list, children: new Map() };
+    toggle.addEventListener("click", () => collapse(node, !node.el.classList.contains("collapsed")));
+    collapse(node, false);
+
+    parent.children.set(name, node);
+    insert(parent, node);
+    mark(parent);
+
+    return node;
+};
+
+let node = (keypath: Keypath): Node => {
+    let path: Segment[] = [];
+
+    return keypath.split(".").reduce((parent: Branch, name) => {
+        path.push(name);
+        return parent.children.get(name) ?? create(parent, name, path.join("."));
+    }, root) as Node;
+};
+
+let find = (keypath: Keypath): Node | undefined => keypath.split(".")
+    .reduce((parent: Branch | undefined, name) => parent?.children.get(name), root) as Node | undefined;
+
+// TODO: on user input invoke pc_rpc update calls
+let attach = (node: Node) => {
     let inputPersist = document.createElement("input");
     inputPersist.classList.add("persist");
     inputPersist.setAttribute("type", "checkbox");
-    inputPersist.checked = dataset[0];
-    cellPersist.append(inputPersist);
-    row.append(cellPersist);
+    inputPersist.title = "Make dataset persist ARTIQ restart";
 
-    let cellValue = document.createElement("td");
     let inputValue = document.createElement("input");
     inputValue.classList.add("value");
-    inputValue.value = toHuman(dataset);
-    cellValue.append(inputValue);
-    row.append(cellValue);
+
+    node.fields.append(inputPersist, inputValue);
 };
 
-let update = (row: HTMLElement, dataset: Dataset) => {
-    let inputPersist = row.querySelector("input.persist");
+let update = (node: Node, dataset: Dataset) => {
+    if (!node.set) attach(node);
+    node.set = dataset;
+    node.el.classList.add("dataset");
+
+    let inputPersist = node.fields.querySelector("input.persist");
     (inputPersist as HTMLInputElement).checked = dataset[0];
 
-    let inputValue = row.querySelector("input.value");
+    let inputValue = node.fields.querySelector("input.value");
     (inputValue as HTMLInputElement).value = toHuman(dataset);
 };
 
+let detach = (node: Node) => {
+    node.set = undefined;
+    node.el.classList.remove("dataset");
+    node.fields.replaceChildren();
+};
+
+// a node outlives its dataset for as long as it still groups others
+let prune = (node: Node) => {
+    let branch: Branch = node;
+
+    while (isNode(branch) && !branch.set && branch.children.size === 0) {
+        branch.el.remove();
+        branch.parent.children.delete(branch.name);
+        branch = branch.parent;
+    }
+
+    mark(branch);
+};
+
 let remove = (keypath: Keypath) => {
-    rows.get(keypath)?.remove();
-    rows.delete(keypath);
+    let target = find(keypath);
+    if (!target) return;
+
+    detach(target);
+    prune(target);
 };
 
 let init = (sets: Datasets) => {
-    body.replaceChildren();
-    rows.clear();
-    sets.forEach((dataset, keypath) => create(keypath, dataset));
+    root.list.replaceChildren();
+    root.children.clear();
+    sets.forEach((dataset, keypath) => update(node(keypath), dataset));
 };
 
 // mods may mutate a dataset in place (path: [ keypath, ... ]) instead of replacing
@@ -81,16 +165,13 @@ let render = (sets: Datasets, keypath: Keypath) => {
     let dataset = sets.get(keypath);
     if (!dataset) return remove(keypath);
 
-    let row = rows.get(keypath);
-    if (row) return update(row, dataset);
-    create(keypath, dataset);
+    update(node(keypath), dataset);
 };
 
 // see: applets/schedule.ts; a mod's leading path element is the dataset it belongs to
 let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod): Keypath => mod.path[0] ?? mod.key;
 
-let body = setup();
-let rows = new Map<Keypath, HTMLElement>();
+let root = setup();
 
 sync_struct.from<Datasets>({
     masterHostname: "localhost",

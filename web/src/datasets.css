@@ -1,19 +1,45 @@
-table {
-    border-collapse: collapse;
-    border: 2px solid gray;
+.tree {
+    font-family: monospace;
 }
 
-thead {
-    background-color: lightblue;
+.list {
+    padding-left: 1.5em;
 }
 
-tbody > tr:nth-of-type(even) {
+.node.collapsed > .list {
+    display: none;
+}
+
+.entry {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+}
+
+.entry:hover {
     background-color: gainsboro;
 }
 
-th,
-td {
-    border: 1px solid gray;
+.toggle {
+    flex: 0 0 auto;
+    width: 1.5em;
+    border: none;
+    background-color: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.node:not(.branch) > .entry > .toggle {
+    visibility: hidden;
+}
+
+.node:not(.dataset) > .entry > .name {
+    font-weight: bold;
+}
+
+.fields {
+    display: flex;
+    gap: 0.5em;
 }
 
 input {
