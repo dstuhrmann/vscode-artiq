@@ -14,6 +14,16 @@ the log messages collected so far, the applets on the grid. A
 pane that is not selected is simply hidden with CSS and keeps
 running in the background, it is never torn down and rebuilt.
 
+Which pane is selected survives a reload. Keep it in the URL as
+`#log`, so that a pane can be linked to as well.
+
+The dashboard only ever displays. It never writes anything back
+to the master, neither datasets nor experiment submissions, so
+opening it does no harm to a running experiment.
+
+When the connection to the master is lost, the page says so and
+offers a button that connects again.
+
 The following panes should be available:
 - scheduler
 - log
@@ -37,6 +47,10 @@ dashboard). The applets already arrive from the master over its
 ccb broadcast, so the view just shows whatever the master has
 created. There is no separate file in which the user lists what
 to display as what.
+
+Where the applets sit on the grid is up to whoever moved them
+there, so remember the layout in the browser that arranged it.
+Everyone else keeps their own arrangement.
 
 What the agent uses for writing the code
 ----------------------------------------
@@ -77,14 +91,9 @@ centered, narrow column suits a page of text, not a dashboard, so
 adapt it to the panes and to the applet grid, which want the
 width of the window.
 
-Still to be decided
--------------------
-
-- whether the selected pane is remembered across a reload, e. g.
-  in the URL as `#log`
-- whether the applet grid layout is stored per browser or shared
-  by everyone opening the dashboard
-- whether the dashboard stays read only, or ever writes back to
-  the master (datasets, experiment submission)
-- what the panes show when the master goes away; nothing
-  reconnects today and stale content is not marked as such
+Nothing in sipyco reconnects on its own, a closed socket just
+stays closed. So the dashboard has to notice the close itself and
+subscribe again when the user asks for it. A fresh sync_struct
+subscription starts with an init mod carrying the whole struct,
+which means the dataset pane rebuilds from it, while the log pane
+keeps what it collected and simply carries on appending.
