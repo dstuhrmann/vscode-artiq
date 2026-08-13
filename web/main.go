@@ -10,6 +10,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strings"
 
 	"web-artiq/proxy"
 )
@@ -80,28 +81,46 @@ func advertised(addr string) string {
 	return net.JoinHostPort(name, port)
 }
 
-func whitelist() []string {
-	wlPath := flag.String("whitelist", "", "")
-	flag.Parse()
-
+// The whitelist gates every proxy connection, so a path that yields no list at
+// all denies the whole dashboard its data. Say so instead of serving 403s only.
+func whitelist(path string) []string {
 	list := []string{}
 
-	if *wlPath == "" {
+	if path == "" {
+		log.Print("no --whitelist given, refusing every proxy connection")
 		return list
 	}
 
-	j, err := os.ReadFile(*wlPath)
+	j, err := os.ReadFile(path)
 	if err != nil {
-		return list
+		log.Fatalf("whitelist %s: %v", path, err)
 	}
 
-	json.Unmarshal([]byte(j), &list)
+	if err := json.Unmarshal(j, &list); err != nil {
+		log.Fatalf("whitelist %s: %v", path, err)
+	}
+
 	return list
 }
 
 func main() {
-	wl := whitelist()
+	wlPath := flag.String("whitelist", "", "path to a JSON array of proxyable ports")
+	flag.Parse()
+
 	args := flag.Args()
+	if len(args) < 1 {
+		log.Fatal("missing URI argument")
+	}
+
+	// flag.Parse() stops at the first non-flag argument, so anything flag
+	// shaped behind the address would be dropped without a word
+	for _, arg := range args[1:] {
+		if strings.HasPrefix(arg, "-") {
+			log.Fatalf("%s needs to precede the URI argument", arg)
+		}
+	}
+
+	wl := whitelist(*wlPath)
 
 	http.HandleFunc("/", viewHandler)
 	http.HandleFunc("/static/", fileHandler)
@@ -114,11 +133,6 @@ func main() {
 
 		proxy.HandlerFunc(w, r)
 	})
-
-	if len(args) < 1 {
-		fmt.Println("missing URI argument")
-		return
-	}
 
 	log.Printf("Listening at http://%s", advertised(args[0]))
 	log.Fatal(http.ListenAndServe(args[0], nil))
