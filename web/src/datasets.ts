@@ -1,6 +1,7 @@
 import * as sync_struct from "sipyco/sync_struct";
 
 import * as store from "./datasets/store";
+import * as units from "./units";
 import { Keypath, Dataset, Metadata, Datasets } from "./datasets/types";
 
 type Segment = string;
@@ -24,18 +25,43 @@ let isNode = (branch: Branch): branch is Node => "parent" in branch;
 
 let root: Branch;
 
-// TODO: apply metadata and pyon's toHuman()
-let toHuman = (dataset: Dataset): string => dataset[1];
-// TODO: add fromHuman for pc_rpc update calls
-
 // sipyco encodes every dict as a PYON one, which decodes to a Map; only an
 // empty dict arrives as a plain object, see sync_struct's struct()
 let entries = (metadata: Metadata): [ string, any ][] =>
     metadata instanceof Map ? [ ...metadata ] : Object.entries(metadata ?? {});
 
-// ARTIQ omits the metadata a dataset was set without, so list what is there
-let toHumanMeta = (dataset: Dataset): string => entries(dataset[2])
-    .filter(([ , value ]) => value !== null && value !== undefined)
+// ARTIQ omits the metadata a dataset was set without and passes the rest along
+// as it is, so a key that is there may still hold nothing
+let meta = (dataset: Dataset): Metadata => Object.fromEntries(entries(dataset[2])
+    .filter(([ , value ]) => value !== null && value !== undefined));
+
+// numpy drops what precision does not need, so 1.500 reads as 1.5 and 2.000 as 2
+let trim = (digits: string): string =>
+    digits.includes(".") ? digits.replace(/\.?0+$/, "") : digits;
+
+// precision counts the decimals to print at most; without it the value shows
+// with as many digits as it takes to tell it apart from its neighbours
+let round = (value: number, precision?: number): string => precision === undefined
+    ? String(value)
+    : trim(value.toFixed(Math.min(Math.max(precision, 0), 100)));
+
+// ARTIQ divides a numeric value by its scale, which defaults to the factor its
+// units module ties to the symbol, and appends the unit itself; anything else
+// it leaves alone, see short_format() in m-labs/artiq/tools
+// TODO: apply pyon's toHuman() to values that are no plain numbers
+let toHuman = (dataset: Dataset): string => {
+    let { unit = "", scale = units.scale(unit), precision } = meta(dataset);
+    let value = dataset[1];
+
+    if (typeof value !== "number") return String(value ?? "");
+
+    return round(value / scale, precision) + (unit ? ` ${unit}` : "");
+};
+// TODO: add fromHuman for pc_rpc update calls
+
+// the value carries unit, scale and precision already, so only list what is left
+let toHumanMeta = (dataset: Dataset): string => Object.entries(meta(dataset))
+    .filter(([ name ]) => ![ "unit", "scale", "precision" ].includes(name))
     .map(([ name, value ]) => `${name}: ${value}`)
     .join(", ");
 
