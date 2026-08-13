@@ -13,6 +13,11 @@ import (
 )
 
 func viewHandler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/" {
+		http.ServeFile(w, r, "static/index.html")
+		return
+	}
+
 	fmt.Fprintf(w, `
 		<!DOCTYPE html>
 		<html>
