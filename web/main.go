@@ -106,7 +106,7 @@ func main() {
 	http.HandleFunc("/", viewHandler)
 	http.HandleFunc("/static/", fileHandler)
 	http.HandleFunc("/proxy/", func(w http.ResponseWriter, r *http.Request) {
-		if !slices.Contains(wl, r.URL.Path[len("/proxy/"):]) {
+		if !slices.Contains(wl, proxy.Port(r)) {
 			w.WriteHeader(403)
 			w.Write([]byte("403 - Forbidden\n"))
 			return

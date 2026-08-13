@@ -182,7 +182,7 @@ let keypath = (mod: sync_struct.SetitemMod | sync_struct.DelitemMod): Keypath =>
 let root = setup();
 
 sync_struct.from<Datasets>({
-    masterHostname: "localhost",
+    masterHostname: location.hostname,
     notifierName: "datasets",
     // the store is authoritative and already holds the mod's effect, but it is only
     // returned after init, so operate on onReceive's reference instead

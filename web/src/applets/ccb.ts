@@ -51,7 +51,7 @@ let handlers: HandleFuncs;
 export let handleFuncs = (funcs: HandleFuncs) => handlers = funcs;
 
 export let listen = () => broadcast.subscribe({
-    masterHostname: "localhost",
+    masterHostname: location.hostname,
     targetName: "ccb",
     onReceive: <S extends ServiceName>(msg: Message<S>) => {
         let handler = handlers[msg.service];

@@ -23,7 +23,7 @@ let append = (celltype: "th" | "td", entries: any[]) => {
 append("th", ["level", "source", "time", "message"]);
 
 broadcast.subscribe({
-    masterHostname: "localhost",
+    masterHostname: location.hostname,
     targetName: "log",
     onReceive: (record: Record) => {
         let atBottom = window.scrollY + window.innerHeight >= document.body.scrollHeight;

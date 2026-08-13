@@ -7,7 +7,8 @@
   e. g. localhost:1071/datasets
 
 The server listens on every interface, so the machine running it serves the
-dashboard to the rest of the network as well, e. g. myhost:1071/datasets. It
-proxies to the ARTIQ master on its own behalf, which keeps the whitelist in
-wsproxy.json addressing the master as localhost. Note that neither the page
+dashboard to the rest of the network as well, e. g. myhost:1071/datasets. The
+page reaches the proxy under that same hostname, but the proxy dials the ARTIQ
+master on its own behalf from the machine both share, so it always connects to
+localhost and wsproxy.json whitelists ports alone. Note that neither the page
 nor the proxy asks anyone for credentials.

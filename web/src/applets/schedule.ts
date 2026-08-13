@@ -50,7 +50,7 @@ let scheduleUpdate = (key: KeyString, datasets: Datasets) => {
 };
 
 let store = await sync_struct.from({
-    masterHostname: "localhost",
+    masterHostname: location.hostname,
     notifierName: "datasets",
     onReceive: (_, mod: sync_struct.Mod) => {
         if (mod.action === "init") return;

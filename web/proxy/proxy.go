@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/coder/websocket"
@@ -60,6 +61,23 @@ func listenTcpServeWs(tcpConn net.Conn, wsConn *websocket.Conn) {
 	}
 }
 
+// The page reaches this server under its hostname and names the master in the
+// request the same way, because from the network that is where the master sits.
+// The proxy however dials it on its own behalf from the machine both share, so
+// the tcp end of the conversion is local and only the port is taken from the
+// request. Callers use this for the whitelist as well, so that the address a
+// page asks for and the address dialed here are decided by the same rule.
+func Port(r *http.Request) string {
+	target := r.URL.Path[len("/proxy/"):]
+
+	// FIXME: does not support IPv6
+	if i := strings.LastIndex(target, ":"); i != -1 {
+		return target[i+1:]
+	}
+
+	return target
+}
+
 func HandlerFunc(w http.ResponseWriter, r *http.Request) {
 	wsConn, err := websocket.Accept(w, r, nil)
 	if err != nil {
@@ -68,7 +86,7 @@ func HandlerFunc(w http.ResponseWriter, r *http.Request) {
 	}
 	defer wsConn.Close(websocket.StatusNormalClosure, "")
 
-	tcpConn, err := net.Dial("tcp", r.URL.Path[len("/proxy/"):])
+	tcpConn, err := net.Dial("tcp", net.JoinHostPort("localhost", Port(r)))
 	if err != nil {
 		log.Printf("tcp accept err: %v", err)
 		wsConn.Close(websocket.StatusInternalError, err.Error())
