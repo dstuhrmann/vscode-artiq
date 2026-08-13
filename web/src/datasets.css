@@ -43,7 +43,6 @@
     border: none;
     background-color: transparent;
     font: inherit;
-    font-style: normal;
     cursor: pointer;
 }
 
@@ -55,11 +54,7 @@
     font-weight: bold;
 }
 
-/* a dataset that does not persist an ARTIQ restart shows in italics */
-.node.dataset > .entry {
+/* a dataset that does not persist an ARTIQ restart shows its name in italics */
+.node.dataset:not(.persist) > .entry > .name {
     font-style: italic;
-}
-
-.node.dataset.persist > .entry {
-    font-style: normal;
 }
