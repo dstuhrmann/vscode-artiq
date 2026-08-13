@@ -37,7 +37,7 @@ let activateItem = (id: string, item: GridItemHTMLElement, grid: GridStack, defa
 let findItem = (keystring: KeyString, grid: GridStack): GridItemHTMLElement | undefined => {
     // can not make use of Utils.find() since it holds stale DOM references during drag
     let el = grid.el.querySelector(`[gs-id="${CSS.escape(keystring)}"]`);
-    return el as GridItemHTMLElement | undefined;
+    return (el as GridItemHTMLElement | null) ?? undefined;
 };
 
 let cacheGeometry = (item: GridItemHTMLElement, l: LeafNode) => {
