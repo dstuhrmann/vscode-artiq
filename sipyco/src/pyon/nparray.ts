@@ -42,7 +42,9 @@ export let set = (tagged: any, key: any, value: any): void => {
     let stride = tail.reduce((a: number, b: number) => a * b, 1);
     let offset = key * stride;
 
-    if (value.__jsonclass__ === "nparray") {
+    // a whole row arrives as a sequence, be it a PYON nparray or a plain
+    // python list; anything else addresses the single cell at the offset
+    if (Array.isArray(value) || ArrayBuffer.isView(value)) {
         tagged.set(value, offset);
         return;
     }
