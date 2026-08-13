@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -62,6 +63,23 @@ func fileHandler(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, r.URL.Path[1:])
 }
 
+// An address without a host listens on every interface, which is what serves
+// the dashboard to the network. Name the machine in the log line then, so the
+// URL can be handed to someone else as printed.
+func advertised(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil || host != "" {
+		return addr
+	}
+
+	name, err := os.Hostname()
+	if err != nil {
+		return addr
+	}
+
+	return net.JoinHostPort(name, port)
+}
+
 func whitelist() []string {
 	wlPath := flag.String("whitelist", "", "")
 	flag.Parse()
@@ -102,6 +120,6 @@ func main() {
 		return
 	}
 
-	log.Printf("Listening at http://%s", args[0])
+	log.Printf("Listening at http://%s", advertised(args[0]))
 	log.Fatal(http.ListenAndServe(args[0], nil))
 }

@@ -17,4 +17,6 @@ npm run build:web
 # see: https://git.m-labs.hk/M-Labs/artiq/src/branch/master/doc/manual/default_network_ports.rst
 
 # FIXME: standardize wsproxy port via ARTIQ repo
-go run main.go --whitelist wsproxy.json localhost:1071
+# an address without a host listens on every interface, so that the dashboard
+# is reachable by hostname or IP and not just from this machine
+go run main.go --whitelist wsproxy.json :1071
