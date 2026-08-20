@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <style>
+        .pane {
+            display: none;
+        }
+
+        .pane:target {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <a href="#schedule">Schedule</a>
+        <a href="#log">Log</a>
+        <a href="#datasets">Datasets</a>
+    </nav>
+    <h1>ARTIQ Web Dashboard</h1>
+    {{template "schedule" .}}
+    {{template "log" .}}
+    {{template "datasets" .}}
+</body>
+
+</html>
