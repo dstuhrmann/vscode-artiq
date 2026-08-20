@@ -1,6 +1,7 @@
 package main
 
 import (
+	"embed"
 	"fmt"
 	"html/template"
 	"log"
@@ -12,25 +13,10 @@ import (
 	"web-artiq/proxy"
 )
 
-var tmpl = template.Must(template.New("view").Parse(`
-	<!DOCTYPE html>
-	<html>
-		<head>
-			{{ if .Styled }}
-			<link href="/static/{{ .Curr }}.css" rel="stylesheet">
-			{{ end }}
-		</head>
-		<body>
-			<nav>
-				<span>Available views:</span>
-				{{ range .Views }}
-				<a href="/{{ . }}">{{ . }}</a>
-				{{ end }}
-			</nav>
-			<script type="module" src="/static/{{ .Curr }}.js"></script>
-		</body>
-	</html>
-`))
+//go:embed static/*.html
+var files embed.FS
+
+var tmpl = template.Must(template.ParseFS(files, "static/*.html"))
 
 func views() []string {
 	var all []string
@@ -59,11 +45,7 @@ func styled(view string) bool {
 func viewHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.URL.Path[1:]
 
-	err := tmpl.Execute(w, struct {
-		Views  []string
-		Curr   string
-		Styled bool
-	}{views(), name, styled(name)})
+	err := tmpl.ExecuteTemplate(w, "index.html", nil)
 
 	if err != nil {
 		log.Printf("render view %v: %v", name, err)
