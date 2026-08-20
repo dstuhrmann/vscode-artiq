@@ -4,6 +4,11 @@ type Keypath = string;
 type Metadata = { unit: string, scale: number, precision: number };
 type Dataset = [ persist: boolean, value: any, metadata: Metadata ];
 
+let paneId = "datasets"
+const pane = document.getElementById(paneId);
+if (!pane) throw new Error(`No element with id "${paneId}"`);
+
+
 let setup = (): HTMLElement => {
     let table = document.createElement("table");
     let head = document.createElement("thead");
@@ -13,7 +18,7 @@ let setup = (): HTMLElement => {
     table.append(head);
     head.append(row);
     table.append(body);
-    document.body.append(table);
+    pane.append(table);
 
     [ "Keypath", "Persist", "Value" ].forEach(name => {
         let cell = document.createElement("th");

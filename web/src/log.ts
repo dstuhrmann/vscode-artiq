@@ -7,8 +7,12 @@ type Record = [
     message: string,
 ];
 
+let paneId = "log"
+const pane = document.getElementById(paneId);
+if (!pane) throw new Error(`No element with id "${paneId}"`);
+
 let table = document.createElement("table");
-document.body.append(table);
+pane.append(table);
 
 let append = (celltype: "th" | "td", entries: any[]) => {
     let row = document.createElement("tr");
