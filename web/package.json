@@ -7,11 +7,10 @@
   },
   "scripts": {
     "build:sipyco": "npm --prefix ../sipyco install && npm --prefix ../sipyco audit fix && npm --prefix ../sipyco run build",
-    "build:web": "esbuild src/* --bundle --outdir=static --format=esm",
+    "build:web": "esbuild src/* --bundle --outdir=static --format=esm --loader:.html=copy",
     "build": "npm run build:sipyco && npm run build:web",
-
     "watch:sipyco": "npm --prefix ../sipyco run watch",
-    "watch:web": "esbuild src/* --bundle --outdir=static --format=esm --watch",
+    "watch:web": "esbuild src/* --bundle --outdir=static --format=esm --watch --loader:.html=copy",
     "watch": "npm-run-all -p watch:sipyco watch:web"
   }
 }
